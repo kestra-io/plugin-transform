@@ -52,7 +52,6 @@ public class SortedMergeJoin extends AbstractJoinImplementation {
 
             var leftToRightCompare = KEY_ORDER.compare(leftValue, rightValue);
 
-            // Mismatch from Left
             if (leftToRightCompare < 0) {
                 if (keepsUnmatched(JoinSide.LEFT)) {
                     ioHandler.writeSideRow(sortedLeft.get(l).getRow(), JoinSide.LEFT);
@@ -61,7 +60,6 @@ public class SortedMergeJoin extends AbstractJoinImplementation {
                 continue;
             }
 
-            // Mismatch from Right
             if (leftToRightCompare > 0) {
                 if (keepsUnmatched(JoinSide.RIGHT)) {
                     ioHandler.writeSideRow(sortedRight.get(r).getRow(), JoinSide.RIGHT);
@@ -70,13 +68,12 @@ public class SortedMergeJoin extends AbstractJoinImplementation {
                 continue;
             }
 
-            // Equality means a match (except for null values): find the groups of equal keys on both sides
+            // Equal keys match, except null (missing) ones: find the groups of equal keys on both sides.
             var l0 = l;
             var r0 = r;
             while (l < leftSize && KEY_ORDER.compare(leftValue, sortedLeft.get(l).getKey()) == 0) l++;
             while (r < rightSize && KEY_ORDER.compare(rightValue, sortedRight.get(r).getKey()) == 0) r++;
 
-            // Forced mismatch for null values on both sides
             if (!isJoinable(leftValue)) {
                 emitUnmatched(sortedLeft.subList(l0, l), JoinSide.LEFT);
                 emitUnmatched(sortedRight.subList(r0, r), JoinSide.RIGHT);

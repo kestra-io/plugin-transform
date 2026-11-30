@@ -32,6 +32,7 @@ public final class JoinKey {
     private final List<String> keyPath;
     private final MissingKeyAction onMissingKey;
     private final JoinIOHandler ioHandler;
+    private final Integer maxRowsInMemory;
 
     // True once a missing key has been reported, so that the warning is logged only once.
     private boolean isMissing = false;
@@ -42,12 +43,14 @@ public final class JoinKey {
     public JoinKey(String keyString,
         JoinSide keySide,
         MissingKeyAction onMissingKey,
-        JoinIOHandler ioHandler) {
+        JoinIOHandler ioHandler,
+        Integer maxRowsInMemory) {
 
         this.keyString = keyString;
         this.keySide = keySide;
         this.onMissingKey = onMissingKey;
         this.ioHandler = ioHandler;
+        this.maxRowsInMemory = maxRowsInMemory;
 
         this.keyPath = Arrays.stream(keyString.split("\\.")).map(String::trim).toList();
     }
@@ -59,10 +62,16 @@ public final class JoinKey {
         return IonValueUtils.isNull(value) ? null : JoinKeyValue.of(value);
     }
 
-    /** Returns a mutable list, in input order, so that it can be sorted in place. */
+    /**
+     * Every input held in memory goes through here, so this is where {@code maxRowsInMemory} is enforced.
+     * Returns a mutable list, in input order, so that it can be sorted in place.
+     */
     public List<KeyedRow> index(Iterable<IonStruct> rows) throws TransformException {
         var keyedRows = new ArrayList<KeyedRow>();
         for (var row : rows) {
+            if (maxRowsInMemory != null && keyedRows.size() >= maxRowsInMemory) {
+                throw new TransformException(String.format(JoinMessages.TOO_MANY_ROWS_IN_MEMORY, keySide, maxRowsInMemory));
+            }
             keyedRows.add(new KeyedRow(row, extractKeyValue(row)));
         }
         return keyedRows;

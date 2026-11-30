@@ -29,7 +29,7 @@ flowchart TD
 #### Performance
 **The worst of the three, except for very small datasets (10 rows or less).**
 #### Memory
-The right input is held in memory; the left input is streamed.
+The right input is held in memory; the left input is streamed. The `maxRowsInMemory` property fails the task if the right input has more rows than the limit.
 #### Complexity
 **O(n * m)**
 #### References
@@ -69,7 +69,7 @@ flowchart TD
 #### Performance
 **Fast with large datasets.**
 #### Memory
-Only the input of the hash table is held in memory: an input given as records, as it is already in memory, otherwise the smaller stored file.
+Only the input of the hash table is held in memory: an input given as records, as it is already in memory, otherwise the smaller stored file. The `maxRowsInMemory` property fails the task if that input has more rows than the limit.
 #### Complexity
 **O(n + m)**
 #### References
@@ -109,7 +109,7 @@ flowchart TD
 #### Performance
 **The best of the three if datasets are already sorted (because sorting is the longest step). If not, performance is similar or slightly lower than hash join.**
 #### Memory
-Both inputs are held in memory to be sorted.
+Both inputs are held in memory to be sorted. The `maxRowsInMemory` property fails the task if either input has more rows than the limit.
 #### Complexity
 **O(n log n + m log m)** or **O(n + m)** (according to sorting of inputs)
 #### References

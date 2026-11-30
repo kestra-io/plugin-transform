@@ -167,7 +167,7 @@ Available implementations:
 
 When an input is given as records rather than a stored file, it is already in memory, whatever the implementation.
 
-The task sets no memory limit: an input held in memory must fit in the memory of the worker. With large inputs:
+An input held in memory must fit in the memory of the worker. The task sets no limit by default: set `maxRowsInMemory` to make it fail with a clear error as soon as an input held in memory has more rows than the limit. The limit applies to each input the implementation indexes in memory, including an input given as records; an input that is only streamed is not counted. With large inputs:
 - prefer the hash implementation, which holds only one input in memory;
 - reduce the inputs before the join: drop the rows you do not need with `Filter`, and keep only the fields you need with `Map`.
 

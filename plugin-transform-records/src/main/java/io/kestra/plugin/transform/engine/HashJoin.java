@@ -27,7 +27,6 @@ public class HashJoin extends AbstractJoinImplementation {
         var tableSide = ioHandler.getSideToHoldInMemory();
         var probeSide = tableSide.opposite();
 
-        // Build stage: hash table from the input held in memory.
         var tableRows = keyOf(tableSide).index(ioHandler.getInputReader(tableSide));
         var hashTable = new HashMap<JoinKeyValue, List<KeyedRow>>();
         for (var tableRow : tableRows) {
@@ -36,7 +35,6 @@ public class HashJoin extends AbstractJoinImplementation {
             }
         }
 
-        // Probe stage: streaming the opposite input to search matches (and writing results).
         var probeKey = keyOf(probeSide);
         for (var probeRow : ioHandler.getInputReader(probeSide)) {
             var keyValue = probeKey.extractKeyValue(probeRow);
@@ -61,7 +59,6 @@ public class HashJoin extends AbstractJoinImplementation {
             }
         }
 
-        // Final stage for outer and anti joins: remaining mismatched rows of the hash table.
         emitUnmatched(tableRows, tableSide);
     }
 }

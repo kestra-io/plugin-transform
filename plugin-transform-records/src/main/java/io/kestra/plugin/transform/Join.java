@@ -146,8 +146,8 @@ import java.util.Optional;
                     rightKey: customer_id
                     joinType: LEFT_OUTER
                     mergeMode: NEST
-                    leftLabel: customer
-                    rightLabel: order
+                    leftLabel: customer_row
+                    rightLabel: order_row
                 """
         )
     }
@@ -168,7 +168,8 @@ public class Join extends Task implements RunnableTask<Join.Output> {
 
     @Schema(
         title = "Left data",
-        description = "Records (list or single record), Ion values, or a `kestra://` internal storage URI of an Ion file."
+        description = """
+            Records (list or single record), Ion values, or a `kestra://` internal storage URI of an Ion file."""
     )
     @PluginProperty(group = "source", internalStorageURI = true)
     @NotNull
@@ -176,7 +177,8 @@ public class Join extends Task implements RunnableTask<Join.Output> {
 
     @Schema(
         title = "Right data",
-        description = "Records (list or single record), Ion values, or a `kestra://` internal storage URI of an Ion file."
+        description = """
+            Records (list or single record), Ion values, or a `kestra://` internal storage URI of an Ion file."""
     )
     @PluginProperty(group = "source", internalStorageURI = true)
     @NotNull
@@ -184,7 +186,8 @@ public class Join extends Task implements RunnableTask<Join.Output> {
 
     @Schema(
         title = "Key field name or nested key of left input, that will be compared to the right input (equality)",
-        description = "Use the `.` sign to make a nested key (e.g. `object.id`)."
+        description = """
+            Use the `.` sign to make a nested key (e.g. `object.id`)."""
     )
     @PluginProperty(group = "main")
     @NotNull
@@ -192,7 +195,8 @@ public class Join extends Task implements RunnableTask<Join.Output> {
 
     @Schema(
         title = "Key field name or nested key of right input, that will be compared to the left input (equality)",
-        description = "Use the `.` sign to make a nested key (e.g. `object.id`)."
+        description = """
+            Use the `.` sign to make a nested key (e.g. `object.id`)."""
     )
     @PluginProperty(group = "main")
     @NotNull
@@ -202,7 +206,7 @@ public class Join extends Task implements RunnableTask<Join.Output> {
         title = "Join implementation (algorithm)",
         description = """
             All implementations return the same rows, possibly in a different order.
-            The task sets no memory limit: an input held in memory must fit in the memory of the worker.
+            An input held in memory must fit in the memory of the worker. By default the task sets no limit; use `maxRowsInMemory` to fail early instead of running out of memory.
             - `HASH` (default): builds a hash table from one input, then streams the other input to find matches. Only the input of the hash table is held in memory: an input given as records, otherwise the smaller stored file. Suited to large inputs.
             - `NESTED_LOOP`: compares every row of the left input with every row of the right input, so its run time grows with the product of the input sizes; only suited to small inputs. The right input is held in memory.
             - `SORTED_MERGE`: sorts both inputs on the key, then merges them; the key must have the same type in every row of both inputs. Both inputs are held in memory."""
@@ -237,7 +241,8 @@ public class Join extends Task implements RunnableTask<Join.Output> {
 
     @Schema(
         title = "Label for left fields in output",
-        description = "Depending on merge mode, used as prefix in combination with prefixSeparator, or object key for left fields. Must not be blank, and must differ from rightLabel."
+        description = """
+            Depending on merge mode, used as prefix in combination with prefixSeparator, or object key for left fields. Must not be blank, and must differ from rightLabel."""
     )
     @PluginProperty(group = "destination")
     @Builder.Default
@@ -245,7 +250,8 @@ public class Join extends Task implements RunnableTask<Join.Output> {
 
     @Schema(
         title = "Label for right fields in output",
-        description = "Depending on merge mode, used as prefix in combination with prefixSeparator, or object key for right fields. Must not be blank, and must differ from leftLabel."
+        description = """
+            Depending on merge mode, used as prefix in combination with prefixSeparator, or object key for right fields. Must not be blank, and must differ from leftLabel."""
     )
     @PluginProperty(group = "destination")
     @Builder.Default
@@ -253,7 +259,8 @@ public class Join extends Task implements RunnableTask<Join.Output> {
 
     @Schema(
         title = "Separator character for prefixes",
-        description = "When merge mode is prefix, will be concatenated between label and field names. Can be empty."
+        description = """
+            When merge mode is prefix, will be concatenated between label and field names. Can be empty."""
     )
     @PluginProperty(group = "destination")
     @Builder.Default
@@ -261,7 +268,8 @@ public class Join extends Task implements RunnableTask<Join.Output> {
 
     @Schema(
         title = "Keep only the first match in the output on semi joins",
-        description = "If false, multiple identical rows can appear for each matching occurrence."
+        description = """
+            If false, multiple identical rows can appear for each matching occurrence."""
     )
     @PluginProperty(group = "processing")
     @Builder.Default
@@ -277,6 +285,16 @@ public class Join extends Task implements RunnableTask<Join.Output> {
     @PluginProperty(group = "reliability")
     @Builder.Default
     private Property<MissingKeyAction> onMissingKey = Property.ofValue(DEFAULT_ON_MISSING_KEY);
+
+    @Schema(
+        title = "Maximum number of rows held in memory per input",
+        description = """
+            Fails the task when an input held in memory by the join implementation has more rows than this limit, to avoid running out of memory on the worker. Must be greater than 0.
+            It applies to each input that the implementation indexes in memory (see `joinImplementation`), including an input given as records; an input that is only streamed is not counted.
+            Unset by default: there is no limit."""
+    )
+    @PluginProperty(group = "reliability")
+    private Property<Integer> maxRowsInMemory;
 
     @Schema(
         title = "Output format",
@@ -323,7 +341,13 @@ public class Join extends Task implements RunnableTask<Join.Output> {
         var rOutputType = render(outputType, OutputMode.class, "outputType", runContext)
             .orElse(DEFAULT_OUTPUT_TYPE);
 
+        var rMaxRowsInMemory = render(maxRowsInMemory, Integer.class, "maxRowsInMemory", runContext)
+            .orElse(null);
+
         checkLabels(rLeftLabel, rRightLabel);
+        if (rMaxRowsInMemory != null && rMaxRowsInMemory <= 0) {
+            throw new TransformException(String.format(JoinMessages.NOT_POSITIVE_PROPERTY, "maxRowsInMemory"));
+        }
 
         var rLeft = resolveInput(left, "left", runContext);
         var rRight = resolveInput(right, "right", runContext);
@@ -343,8 +367,8 @@ public class Join extends Task implements RunnableTask<Join.Output> {
             rPrefixSeparator
         )) {
 
-            var leftJoinKey = new JoinKey(rLeftKey, JoinSide.LEFT, rOnMissingKey, ioHandler);
-            var rightJoinKey = new JoinKey(rRightKey, JoinSide.RIGHT, rOnMissingKey, ioHandler);
+            var leftJoinKey = new JoinKey(rLeftKey, JoinSide.LEFT, rOnMissingKey, ioHandler, rMaxRowsInMemory);
+            var rightJoinKey = new JoinKey(rRightKey, JoinSide.RIGHT, rOnMissingKey, ioHandler, rMaxRowsInMemory);
 
             AbstractJoinImplementation.of(
                 rJoinImplementation,
@@ -375,6 +399,9 @@ public class Join extends Task implements RunnableTask<Join.Output> {
         Class<T> type,
         String propertyName,
         RunContext runContext) throws TransformException {
+        if (property == null) {
+            return Optional.empty();
+        }
         try {
             return runContext.render(property).as(type);
         } catch (Exception e) {
@@ -444,31 +471,36 @@ public class Join extends Task implements RunnableTask<Join.Output> {
 
         @Schema(
             title = "Joined tables",
-            description = "A file that contains matched entries, may be empty. Set when output type is STORE or AUTO resolves to STORE."
+            description = """
+                A file that contains matched entries, may be empty. Set when output type is STORE or AUTO resolves to STORE."""
         )
         private final URI uri;
 
         @Schema(
             title = "Joined records",
-            description = "JSON-safe records when output type is RECORDS or AUTO resolves to RECORDS."
+            description = """
+                JSON-safe records when output type is RECORDS or AUTO resolves to RECORDS."""
         )
         private final List<Object> records;
 
         @Schema(
             title = "The number of rows of output",
-            description = "Number of rows written to the output."
+            description = """
+                Number of rows written to the output."""
         )
         private final long outputSize;
 
         @Schema(
             title = "The number of rows of left input",
-            description = "Number of rows read from the left input."
+            description = """
+                Number of rows read from the left input."""
         )
         private final long leftSize;
 
         @Schema(
             title = "The number of rows of right input",
-            description = "Number of rows read from the right input."
+            description = """
+                Number of rows read from the right input."""
         )
         private final long rightSize;
 

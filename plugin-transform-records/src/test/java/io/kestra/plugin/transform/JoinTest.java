@@ -145,12 +145,6 @@ class JoinTest {
 
     private String tenant = TenantService.MAIN_TENANT;
 
-    /**
-     * Prepare Kestra run context by creating ION inputs files from strings.
-     * @param leftContent string of left input.
-     * @param rightContent string of right input.
-     * @return Run context storing files, ready to run task.
-     */
     private RunContext getRunContext(String leftContent, String rightContent) {
         return this.runContextFactory.of(Map.of(
             "left", storeContent(leftContent).toString(),
@@ -158,11 +152,6 @@ class JoinTest {
         ));
     }
 
-    /**
-     * Store an ION string as a file in Kestra storage.
-     * @param content string of input.
-     * @return URI of the stored file.
-     */
     private URI storeContent(String content) {
         try {
             return this.storageInterface.put(
@@ -176,27 +165,13 @@ class JoinTest {
         }
     }
 
-    /**
-     * Read the output file of a task run.
-     * @param output Output of the task run.
-     * @return Content of the output file.
-     * @throws IOException If the file cannot be read from storage.
-     */
     private String readOutput(Join.Output output) throws IOException {
         try (InputStream stream = this.storageInterface.get(tenant, null, output.getUri())) {
             return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
 
-    /**
-     * Builder of a valid task with given keys, reading the "left" and "right" variables of the run context.
-     * Each task gets a random id: Kestra requires an id on every task, and a unique one keeps
-     * runs, logs and outputs of different tests apart.
-     * @see getRunContext()
-     * @param leftKey
-     * @param rightKey
-     * @return Task builder with id, type, inputs and keys.
-     */
+    // Left and right read the "left" and "right" variables of the run context, see getRunContext.
     private Join.JoinBuilder<?, ?> taskBuilder(String leftKey, String rightKey) {
         return Join.builder()
             .id(IdUtils.create())
@@ -207,43 +182,18 @@ class JoinTest {
             .rightKey(Property.ofValue(rightKey));
     }
 
-    /**
-     * Run task with mandatory properties only and return output.
-     * Left and right data are not passed as parameters but as files with run context.
-     * @see getRunContext()
-     * @param joinImplementation
-     * @param joinType
-     * @param leftKey
-     * @param rightKey
-     * @return Output object.
-     * @throws Exception
-     */
     private Join.Output getOutput(RunContext runContext,
             JoinImplementation joinImplementation,
             JoinType joinType,
             String leftKey,
             String rightKey) throws Exception {
-        Join task = taskBuilder(leftKey, rightKey)
+        var task = taskBuilder(leftKey, rightKey)
             .joinImplementation(Property.ofValue(joinImplementation))
             .joinType(Property.ofValue(joinType))
             .build();
         return task.run(runContext);
     }
 
-    /**
-     * Run task with labels and output mode properties and return output.
-     * Left and right data are not passed as parameters but as files with run context.
-     * @see getRunContext()
-     * @param joinImplementation
-     * @param joinType
-     * @param leftKey
-     * @param rightKey
-     * @param leftLabel
-     * @param rightLabel
-     * @param mergeMode
-     * @return Output object.
-     * @throws Exception
-     */
     private Join.Output getOutput(RunContext runContext,
             JoinImplementation joinImplementation,
             JoinType joinType,
@@ -252,7 +202,7 @@ class JoinTest {
             String leftLabel,
             String rightLabel,
             MergeMode mergeMode) throws Exception {
-        Join task = taskBuilder(leftKey, rightKey)
+        var task = taskBuilder(leftKey, rightKey)
             .joinImplementation(Property.ofValue(joinImplementation))
             .joinType(Property.ofValue(joinType))
             .leftLabel(Property.ofValue(leftLabel))
@@ -262,25 +212,13 @@ class JoinTest {
         return task.run(runContext);
     }
 
-    /**
-     * Run task with onlyFirstMatchOnSemi optional property and return output.
-     * Left and right data are not passed as parameters but as files with run context.
-     * @see getRunContext()
-     * @param joinImplementation
-     * @param joinType
-     * @param leftKey
-     * @param rightKey
-     * @param onlyFirstMatchOnSemi
-     * @return Output object.
-     * @throws Exception
-     */
     private Join.Output getOutput(RunContext runContext,
             JoinImplementation joinImplementation,
             JoinType joinType,
             String leftKey,
             String rightKey,
             Boolean onlyFirstMatchOnSemi) throws Exception {
-        Join task = taskBuilder(leftKey, rightKey)
+        var task = taskBuilder(leftKey, rightKey)
             .joinImplementation(Property.ofValue(joinImplementation))
             .joinType(Property.ofValue(joinType))
             .onlyFirstMatchOnSemi(Property.ofValue(onlyFirstMatchOnSemi))
@@ -288,25 +226,13 @@ class JoinTest {
         return task.run(runContext);
     }
 
-    /**
-     * Run task with onMissingKey optional property and return output.
-     * Left and right data are not passed as parameters but as files with run context.
-     * @see getRunContext()
-     * @param joinImplementation
-     * @param joinType
-     * @param leftKey
-     * @param rightKey
-     * @param onMissingKey
-     * @return Output object.
-     * @throws Exception
-     */
     private Join.Output getOutput(RunContext runContext,
             JoinImplementation joinImplementation,
             JoinType joinType,
             String leftKey,
             String rightKey,
             MissingKeyAction onMissingKey) throws Exception {
-        Join task = taskBuilder(leftKey, rightKey)
+        var task = taskBuilder(leftKey, rightKey)
             .joinImplementation(Property.ofValue(joinImplementation))
             .joinType(Property.ofValue(joinType))
             .onMissingKey(Property.ofValue(onMissingKey))
@@ -314,15 +240,6 @@ class JoinTest {
         return task.run(runContext);
     }
 
-    /**
-     * Run task with default keys and no optional properties and return output.
-     * Left and right data are not passed as parameters but as files with run context.
-     * @see getRunContext()
-     * @param joinImplementation
-     * @param joinType
-     * @return Output object.
-     * @throws Exception
-     */
     private Join.Output getOutput(RunContext runContext,
             JoinImplementation joinImplementation,
             JoinType joinType) throws Exception {
@@ -333,18 +250,6 @@ class JoinTest {
             defaultKey);
     }
 
-    /**
-     * Run task with default keys, labels and output mode properties and return output.
-     * Left and right data are not passed as parameters but as files with run context.
-     * @see getRunContext()
-     * @param joinImplementation
-     * @param joinType
-     * @param leftLabel
-     * @param rightLabel
-     * @param mergeMode
-     * @return Output object.
-     * @throws Exception
-     */
     private Join.Output getOutputWithLabels(RunContext runContext,
             JoinImplementation joinImplementation,
             JoinType joinType,
@@ -361,16 +266,6 @@ class JoinTest {
             mergeMode);
     }
 
-    /**
-     * Run task with default keys and onlyFirstMatchOnSemi optional property and return output.
-     * Left and right data are not passed as parameters but as files with run context.
-     * @see getRunContext()
-     * @param joinImplementation
-     * @param joinType
-     * @param onlyFirstMatchOnSemi
-     * @return Output object.
-     * @throws Exception
-     */
     private Join.Output getOutputWithOnlyFirstMatchOnSemiOnly(RunContext runContext,
             JoinImplementation joinImplementation,
             JoinType joinType,
@@ -383,16 +278,6 @@ class JoinTest {
             onlyFirstMatchOnSemi);
     }
 
-    /**
-     * Run task with default keys and onMissingKey optional property and return output.
-     * Left and right data are not passed as parameters but as files with run context.
-     * @see getRunContext()
-     * @param joinImplementation
-     * @param joinType
-     * @param onMissingKey
-     * @return Output object.
-     * @throws Exception
-     */
     private Join.Output getOutput(RunContext runContext,
             JoinImplementation joinImplementation,
             JoinType joinType,
@@ -400,11 +285,6 @@ class JoinTest {
         return getOutput(runContext, joinImplementation, joinType, defaultKey, defaultKey, onMissingKey);
     }
 
-    /**
-     * Sort lines of ION string.
-     * @param content Unsorted content.
-     * @return Sorted content.
-     */
     private String sortIonLines(String content) {
         return Arrays.stream(content.strip().split("\\R"))
             .filter(line -> !line.isBlank())
@@ -412,12 +292,6 @@ class JoinTest {
             .collect(Collectors.joining("\n"));
     }
 
-    /**
-     * Describe a test case in assertion messages.
-     * @param joinImplementation
-     * @param joinType
-     * @return Description of the case.
-     */
     private String describe(JoinImplementation joinImplementation, JoinType joinType) {
         return " (with " + joinImplementation + ", " + joinType + " join)";
     }
@@ -436,14 +310,14 @@ class JoinTest {
     @Test
     void joinResultsAreConsistent() throws Exception {
 
-        RunContext runContext = getRunContext(defaultLeftContent, defaultRightContent);
+        var runContext = getRunContext(defaultLeftContent, defaultRightContent);
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            for (JoinType joinType : JoinType.values()) {
-                String expected = sortIonLines(defaultExpectedResults.get(joinType));
+        for (var joinImplementation : JoinImplementation.values()) {
+            for (var joinType : JoinType.values()) {
+                var expected = sortIonLines(defaultExpectedResults.get(joinType));
 
-                Join.Output runOutput = getOutput(runContext, joinImplementation, joinType);
-                String result = sortIonLines(readOutput(runOutput));
+                var runOutput = getOutput(runContext, joinImplementation, joinType);
+                var result = sortIonLines(readOutput(runOutput));
 
                 assertThat("Result should be consistent according to join type" + describe(joinImplementation, joinType),
                     result, equalTo(expected));
@@ -460,13 +334,13 @@ class JoinTest {
         long expectedLeftSize = defaultLeftContent.split("\n").length;
         long expectedRightSize = defaultRightContent.split("\n").length;
 
-        RunContext runContext = getRunContext(defaultLeftContent, defaultRightContent);
+        var runContext = getRunContext(defaultLeftContent, defaultRightContent);
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            for (JoinType joinType : JoinType.values()) {
+        for (var joinImplementation : JoinImplementation.values()) {
+            for (var joinType : JoinType.values()) {
                 long expectedResultCount = defaultExpectedResults.get(joinType).split("\n").length;
 
-                Join.Output runOutput = getOutput(runContext, joinImplementation, joinType);
+                var runOutput = getOutput(runContext, joinImplementation, joinType);
 
                 assertThat("Output count should be equal to expected result count" + describe(joinImplementation, joinType),
                     runOutput.getOutputSize(), equalTo(expectedResultCount));
@@ -494,10 +368,10 @@ class JoinTest {
             );
 
         for (var testEntry : contentsBySide.entrySet()) {
-            RunContext runContext = getRunContext(testEntry.getValue()[0], testEntry.getValue()[1]);
+            var runContext = getRunContext(testEntry.getValue()[0], testEntry.getValue()[1]);
 
-            for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-                for (JoinType joinType : JoinType.values()) {
+            for (var joinImplementation : JoinImplementation.values()) {
+                for (var joinType : JoinType.values()) {
                     assertDoesNotThrow(
                         () -> getOutput(runContext, joinImplementation, joinType),
                         "Should not fail with " + testEntry.getKey() + " empty input(s)" + describe(joinImplementation, joinType)
@@ -514,11 +388,11 @@ class JoinTest {
     @Test
     void blankKeyThrowRenderError() {
 
-        RunContext runContext = getRunContext(defaultLeftContent, defaultRightContent);
+        var runContext = getRunContext(defaultLeftContent, defaultRightContent);
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            for (JoinType joinType : JoinType.values()) {
-                for (String blankValue : new String[] { "", "   " }) {
+        for (var joinImplementation : JoinImplementation.values()) {
+            for (var joinType : JoinType.values()) {
+                for (var blankValue : new String[] { "", "   " }) {
                     Map<String, String[]> keysByProperty =
                         Map.of(
                             "leftKey", new String[] { blankValue, defaultKey },
@@ -526,9 +400,9 @@ class JoinTest {
                         );
 
                     for (var testEntry : keysByProperty.entrySet()) {
-                        String expectedError = String.format(JoinMessages.BLANK_PROPERTY, testEntry.getKey());
+                        var expectedError = String.format(JoinMessages.BLANK_PROPERTY, testEntry.getKey());
 
-                        Exception exception = assertThrows(Exception.class, () -> getOutput(runContext,
+                        var exception = assertThrows(Exception.class, () -> getOutput(runContext,
                             joinImplementation,
                             joinType,
                             testEntry.getValue()[0],
@@ -549,12 +423,12 @@ class JoinTest {
     @Test
     void blankInputThrowRenderError() {
 
-        String leftFile = storeContent(defaultLeftContent).toString();
-        String rightFile = storeContent(defaultRightContent).toString();
+        var leftFile = storeContent(defaultLeftContent).toString();
+        var rightFile = storeContent(defaultRightContent).toString();
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            for (JoinType joinType : JoinType.values()) {
-                for (String blankValue : new String[] { "", "   " }) {
+        for (var joinImplementation : JoinImplementation.values()) {
+            for (var joinType : JoinType.values()) {
+                for (var blankValue : new String[] { "", "   " }) {
                     Map<String, String[]> inputsByProperty =
                         Map.of(
                             "left", new String[] { blankValue, rightFile },
@@ -562,14 +436,14 @@ class JoinTest {
                         );
 
                     for (var testEntry : inputsByProperty.entrySet()) {
-                        String expectedError = String.format(JoinMessages.BLANK_PROPERTY, testEntry.getKey());
+                        var expectedError = String.format(JoinMessages.BLANK_PROPERTY, testEntry.getKey());
 
-                        RunContext runContext = this.runContextFactory.of(Map.of(
+                        var runContext = this.runContextFactory.of(Map.of(
                             "left", testEntry.getValue()[0],
                             "right", testEntry.getValue()[1]
                         ));
 
-                        Exception exception = assertThrows(Exception.class,
+                        var exception = assertThrows(Exception.class,
                             () -> getOutput(runContext, joinImplementation, joinType));
 
                         assertThat("Should show error for blank value [" + blankValue + "] on " + testEntry.getKey() + describe(joinImplementation, joinType),
@@ -586,9 +460,9 @@ class JoinTest {
     @Test
     void emptyOptionalPropertiesFallBackToDefaults() throws Exception {
 
-        RunContext runContext = getRunContext(defaultLeftContent, defaultRightContent);
+        var runContext = getRunContext(defaultLeftContent, defaultRightContent);
 
-        Join task = taskBuilder(defaultKey, defaultKey)
+        var task = taskBuilder(defaultKey, defaultKey)
             .joinImplementation(null)
             .joinType(null)
             .mergeMode(null)
@@ -601,7 +475,7 @@ class JoinTest {
             .prefixSeparator(null)
             .build();
 
-        Join.Output runOutput = task.run(runContext);
+        var runOutput = task.run(runContext);
 
         assertThat("Inputs from storage should give a stored output by default", runOutput.getUri(), notNullValue());
         assertThat("Result should be the one of the default join type and merge mode",
@@ -614,9 +488,9 @@ class JoinTest {
     @Test
     void identicalLabelsAreRejected() {
 
-        RunContext runContext = getRunContext(defaultLeftContent, defaultRightContent);
+        var runContext = getRunContext(defaultLeftContent, defaultRightContent);
 
-        Exception exception = assertThrows(Exception.class, () -> getOutputWithLabels(runContext,
+        var exception = assertThrows(Exception.class, () -> getOutputWithLabels(runContext,
             JoinImplementation.HASH,
             JoinType.INNER,
             "same",
@@ -632,9 +506,9 @@ class JoinTest {
     @Test
     void blankLabelIsRejected() {
 
-        RunContext runContext = getRunContext(defaultLeftContent, defaultRightContent);
+        var runContext = getRunContext(defaultLeftContent, defaultRightContent);
 
-        for (String blankValue : new String[] { "", "   " }) {
+        for (var blankValue : new String[] { "", "   " }) {
             Map<String, String[]> labelsByProperty =
                 Map.of(
                     "leftLabel", new String[] { blankValue, "right" },
@@ -642,9 +516,9 @@ class JoinTest {
                 );
 
             for (var testEntry : labelsByProperty.entrySet()) {
-                String expectedError = String.format(JoinMessages.BLANK_PROPERTY, testEntry.getKey());
+                var expectedError = String.format(JoinMessages.BLANK_PROPERTY, testEntry.getKey());
 
-                Exception exception = assertThrows(Exception.class, () -> getOutputWithLabels(runContext,
+                var exception = assertThrows(Exception.class, () -> getOutputWithLabels(runContext,
                     JoinImplementation.HASH,
                     JoinType.INNER,
                     testEntry.getValue()[0],
@@ -663,14 +537,14 @@ class JoinTest {
     @Test
     void handleAccents() throws Exception {
 
-        String leftContent = """
+        var leftContent = """
             {id:1,leftValue:"é"}
             {id:2,leftValue:"à"}
             {id:2,leftValue:"ê"}
             {id:3,leftValue:"ç"}
             {id:5,leftValue:"ù"}""";
 
-        String rightContent = """
+        var rightContent = """
             {id:2,rightValue:"ã"}
             {id:2,rightValue:"â"}
             {id:3,rightValue:"è"}
@@ -745,14 +619,14 @@ class JoinTest {
                     {id:5,rightValue:"ü"}"""
             );
 
-        RunContext runContext = getRunContext(leftContent, rightContent);
+        var runContext = getRunContext(leftContent, rightContent);
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            for (JoinType joinType : JoinType.values()) {
-                String expected = sortIonLines(expectedResults.get(joinType));
+        for (var joinImplementation : JoinImplementation.values()) {
+            for (var joinType : JoinType.values()) {
+                var expected = sortIonLines(expectedResults.get(joinType));
 
-                Join.Output runOutput = getOutput(runContext, joinImplementation, joinType);
-                String result = sortIonLines(readOutput(runOutput));
+                var runOutput = getOutput(runContext, joinImplementation, joinType);
+                var result = sortIonLines(readOutput(runOutput));
 
                 assertThat("Result should preserve accents" + describe(joinImplementation, joinType),
                     result, equalTo(expected));
@@ -767,23 +641,23 @@ class JoinTest {
     @Test
     void curlyBracesInValuesArePreserved() throws Exception {
 
-        String leftContent = """
+        var leftContent = """
             {id:1,leftValue:"a} {b"}
             {id:2,leftValue:"} {"}""";
 
-        String rightContent = """
+        var rightContent = """
             {id:1,rightValue:"x"}
             {id:2,rightValue:"y"}""";
 
-        String expected = sortIonLines("""
+        var expected = sortIonLines("""
             {id:1,leftValue:"a} {b",rightValue:"x"}
             {id:2,leftValue:"} {",rightValue:"y"}""");
 
-        RunContext runContext = getRunContext(leftContent, rightContent);
+        var runContext = getRunContext(leftContent, rightContent);
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            Join.Output runOutput = getOutput(runContext, joinImplementation, JoinType.INNER);
-            String result = sortIonLines(readOutput(runOutput));
+        for (var joinImplementation : JoinImplementation.values()) {
+            var runOutput = getOutput(runContext, joinImplementation, JoinType.INNER);
+            var result = sortIonLines(readOutput(runOutput));
 
             assertThat("Values containing \"} {\" should be preserved" + describe(joinImplementation, JoinType.INNER),
                 result, equalTo(expected));
@@ -802,14 +676,14 @@ class JoinTest {
     @Test
     void nestedKeysAreManaged() throws Exception {
 
-        String leftContent = """
+        var leftContent = """
             {object:{id:1},leftValue:"L1"}
             {object:{id:2},leftValue:"L2-A"}
             {object:{id:2},leftValue:"L2-B"}
             {object:{id:3},leftValue:"L3"}
             {object:{id:5},leftValue:"L5"}""";
 
-        String rightContent = """
+        var rightContent = """
             {object:{id:2},rightValue:"R2-A"}
             {object:{id:2},rightValue:"R2-B"}
             {object:{id:3},rightValue:"R3"}
@@ -817,16 +691,16 @@ class JoinTest {
             {object:{id:5},rightValue:"R5-A"}
             {object:{id:5},rightValue:"R5-B"}""";
 
-        RunContext runContext = getRunContext(leftContent, rightContent);
+        var runContext = getRunContext(leftContent, rightContent);
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            for (JoinType joinType : JoinType.values()) {
-                String expected = sortIonLines(defaultExpectedResults.get(joinType));
+        for (var joinImplementation : JoinImplementation.values()) {
+            for (var joinType : JoinType.values()) {
+                var expected = sortIonLines(defaultExpectedResults.get(joinType));
 
-                Join.Output runOutput = getOutput(runContext, joinImplementation, joinType, "object.id", "object.id");
+                var runOutput = getOutput(runContext, joinImplementation, joinType, "object.id", "object.id");
 
                 // Nested field is replaced by a plain one, so the result can be compared to default expected results
-                String result = sortIonLines(readOutput(runOutput)
+                var result = sortIonLines(readOutput(runOutput)
                     .replaceAll("object:\\{id:([^}]+)}", "id:$1"));
 
                 assertThat("Result should be joined by using nested keys" + describe(joinImplementation, joinType),
@@ -841,14 +715,14 @@ class JoinTest {
     @Test
     void withPrefixesFieldsAreRenamed() throws Exception {
 
-        String leftContent = """
+        var leftContent = """
             {id:1,value:"L1"}
             {id:2,value:"L2-A"}
             {id:2,value:"L2-B"}
             {id:3,value:"L3"}
             {id:5,value:"L5"}""";
 
-        String rightContent = """
+        var rightContent = """
             {id:2,value:"R2-A"}
             {id:2,value:"R2-B"}
             {id:3,value:"R3"}
@@ -923,14 +797,14 @@ class JoinTest {
                     {R_id:5,R_value:"R5-B"}"""
             );
 
-        RunContext runContext = getRunContext(leftContent, rightContent);
+        var runContext = getRunContext(leftContent, rightContent);
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            for (JoinType joinType : JoinType.values()) {
-                String expected = sortIonLines(prefixedExpectedResults.get(joinType));
+        for (var joinImplementation : JoinImplementation.values()) {
+            for (var joinType : JoinType.values()) {
+                var expected = sortIonLines(prefixedExpectedResults.get(joinType));
 
-                Join.Output runOutput = getOutputWithLabels(runContext, joinImplementation, joinType, "L", "R", MergeMode.PREFIX);
-                String result = sortIonLines(readOutput(runOutput));
+                var runOutput = getOutputWithLabels(runContext, joinImplementation, joinType, "L", "R", MergeMode.PREFIX);
+                var result = sortIonLines(readOutput(runOutput));
 
                 assertThat("Result should have renamed fields from left and right" + describe(joinImplementation, joinType),
                     result, equalTo(expected));
@@ -944,14 +818,14 @@ class JoinTest {
     @Test
     void nestMergeMode() throws Exception {
 
-        String leftContent = """
+        var leftContent = """
             {id:1,value:"L1"}
             {id:2,value:"L2-A"}
             {id:2,value:"L2-B"}
             {id:3,value:"L3"}
             {id:5,value:"L5"}""";
 
-        String rightContent = """
+        var rightContent = """
             {id:2,value:"R2-A"}
             {id:2,value:"R2-B"}
             {id:3,value:"R3"}
@@ -1026,14 +900,14 @@ class JoinTest {
                     {right:{id:5,value:"R5-B"}}"""
             );
 
-        RunContext runContext = getRunContext(leftContent, rightContent);
+        var runContext = getRunContext(leftContent, rightContent);
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            for (JoinType joinType : JoinType.values()) {
-                String expected = sortIonLines(nestedExpectedResults.get(joinType));
+        for (var joinImplementation : JoinImplementation.values()) {
+            for (var joinType : JoinType.values()) {
+                var expected = sortIonLines(nestedExpectedResults.get(joinType));
 
-                Join.Output runOutput = getOutputWithLabels(runContext, joinImplementation, joinType, "left", "right", MergeMode.NEST);
-                String result = sortIonLines(readOutput(runOutput));
+                var runOutput = getOutputWithLabels(runContext, joinImplementation, joinType, "left", "right", MergeMode.NEST);
+                var result = sortIonLines(readOutput(runOutput));
 
                 assertThat("Result should be nested" + describe(joinImplementation, joinType),
                     result, equalTo(expected));
@@ -1047,23 +921,23 @@ class JoinTest {
     @Test
     void labelsAreRendered() throws Exception {
 
-        String leftContent = """
+        var leftContent = """
             {id:1,value:"L1"}""";
 
-        String rightContent = """
+        var rightContent = """
             {id:1,value:"R1"}""";
 
-        String expected = """
+        var expected = """
             {customer:{id:1,value:"L1"},order:{id:1,value:"R1"}}""";
 
-        RunContext runContext = this.runContextFactory.of(Map.of(
+        var runContext = this.runContextFactory.of(Map.of(
             "left", storeContent(leftContent).toString(),
             "right", storeContent(rightContent).toString(),
             "leftLabel", "customer",
             "rightLabel", "order"
         ));
 
-        Join task = taskBuilder(defaultKey, defaultKey)
+        var task = taskBuilder(defaultKey, defaultKey)
             .mergeMode(Property.ofValue(MergeMode.NEST))
             .leftLabel(Property.ofExpression("{{ leftLabel }}"))
             .rightLabel(Property.ofExpression("{{ rightLabel }}"))
@@ -1079,22 +953,22 @@ class JoinTest {
     @Test
     void emptyPrefixSeparatorIsKept() throws Exception {
 
-        String leftContent = """
+        var leftContent = """
             {id:1,value:"L1"}""";
 
-        String rightContent = """
+        var rightContent = """
             {id:1,value:"R1"}""";
 
-        String expected = """
+        var expected = """
             {Lid:1,Lvalue:"L1",Rid:1,Rvalue:"R1"}""";
 
-        RunContext runContext = this.runContextFactory.of(Map.of(
+        var runContext = this.runContextFactory.of(Map.of(
             "left", storeContent(leftContent).toString(),
             "right", storeContent(rightContent).toString(),
             "separator", ""
         ));
 
-        Join task = taskBuilder(defaultKey, defaultKey)
+        var task = taskBuilder(defaultKey, defaultKey)
             .mergeMode(Property.ofValue(MergeMode.PREFIX))
             .leftLabel(Property.ofValue("L"))
             .rightLabel(Property.ofValue("R"))
@@ -1133,14 +1007,14 @@ class JoinTest {
             JoinType.RIGHT_SEMI
         };
 
-        RunContext runContext = getRunContext(defaultLeftContent, defaultRightContent);
+        var runContext = getRunContext(defaultLeftContent, defaultRightContent);
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            for (JoinType joinType : semiJoinTypes) {
-                String expected = sortIonLines(onlyFirstMatchExpectedResults.get(joinType));
+        for (var joinImplementation : JoinImplementation.values()) {
+            for (var joinType : semiJoinTypes) {
+                var expected = sortIonLines(onlyFirstMatchExpectedResults.get(joinType));
 
-                Join.Output runOutput = getOutputWithOnlyFirstMatchOnSemiOnly(runContext, joinImplementation, joinType, true);
-                String result = sortIonLines(readOutput(runOutput));
+                var runOutput = getOutputWithOnlyFirstMatchOnSemiOnly(runContext, joinImplementation, joinType, true);
+                var result = sortIonLines(readOutput(runOutput));
 
                 assertThat("Result should have only first matches with semi joins by using corresponding option" + describe(joinImplementation, joinType),
                     result, equalTo(expected));
@@ -1154,14 +1028,14 @@ class JoinTest {
     @Test
     void ignoredMissingKey() throws Exception {
 
-        String leftContent = """
+        var leftContent = """
             {id:1,leftValue:"L1"}
             {id:null,leftValue:"L2-A"}
             {id:2,leftValue:"L2-B"}
             {leftValue:"L3"}
             {id:5,leftValue:"L5"}""";
 
-        String rightContent = """
+        var rightContent = """
             {id:2,rightValue:"R2-A"}
             {id:null,rightValue:"R2-B"}
             {id:3,rightValue:"R3"}
@@ -1224,14 +1098,14 @@ class JoinTest {
                     {id:5,rightValue:"R5-B"}"""
             );
 
-        RunContext runContext = getRunContext(leftContent, rightContent);
+        var runContext = getRunContext(leftContent, rightContent);
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            for (JoinType joinType : JoinType.values()) {
-                String expected = sortIonLines(expectedResults.get(joinType));
+        for (var joinImplementation : JoinImplementation.values()) {
+            for (var joinType : JoinType.values()) {
+                var expected = sortIonLines(expectedResults.get(joinType));
 
-                Join.Output runOutput = getOutput(runContext, joinImplementation, joinType, MissingKeyAction.IGNORE);
-                String result = sortIonLines(readOutput(runOutput));
+                var runOutput = getOutput(runContext, joinImplementation, joinType, MissingKeyAction.IGNORE);
+                var result = sortIonLines(readOutput(runOutput));
 
                 assertThat("Result should have no match between null values" + describe(joinImplementation, joinType),
                     result, equalTo(expected));
@@ -1247,14 +1121,14 @@ class JoinTest {
     @Test
     void missingKeyFinalStateDependsOnOption() throws Exception {
 
-        String leftContent = """
+        var leftContent = """
             {id:1,leftValue:"L1"}
             {id:null,leftValue:"L2-A"}
             {id:2,leftValue:"L2-B"}
             {leftValue:"L3"}
             {id:5,leftValue:"L5"}""";
 
-        String rightContent = """
+        var rightContent = """
             {id:2,rightValue:"R2-A"}
             {id:null,rightValue:"R2-B"}
             {id:3,rightValue:"R3"}
@@ -1267,12 +1141,12 @@ class JoinTest {
                 MissingKeyAction.IGNORE, Optional.empty()
             );
 
-        RunContext runContext = getRunContext(leftContent, rightContent);
+        var runContext = getRunContext(leftContent, rightContent);
 
         for (var testEntry : expectedStates.entrySet()) {
-            for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-                for (JoinType joinType : JoinType.values()) {
-                    Join.Output runOutput = getOutput(runContext, joinImplementation, joinType, testEntry.getKey());
+            for (var joinImplementation : JoinImplementation.values()) {
+                for (var joinType : JoinType.values()) {
+                    var runOutput = getOutput(runContext, joinImplementation, joinType, testEntry.getKey());
 
                     assertThat(
                         "Final state with " + testEntry.getKey() + " on missing key" + describe(joinImplementation, joinType),
@@ -1295,7 +1169,7 @@ class JoinTest {
      */
     @Test
     void validTaskHasNoViolation() {
-        Join task = taskBuilder(defaultKey, defaultKey).build();
+        var task = taskBuilder(defaultKey, defaultKey).build();
 
         assertThat("Task should be valid", modelValidator.isValid(task).isEmpty(), is(true));
     }
@@ -1312,14 +1186,14 @@ class JoinTest {
     @Test
     void missingKeyFailsByDefault() {
 
-        String leftContent = """
+        var leftContent = """
             {id:1,leftValue:"L1"}
             {id:null,leftValue:"L2-A"}
             {id:2,leftValue:"L2-B"}
             {id:3,leftValue:"L3"}
             {id:5,leftValue:"L5"}""";
 
-        String rightContent = """
+        var rightContent = """
             {rightValue:"R2-A"}
             {id:2,rightValue:"R2-B"}
             {id:3,rightValue:"R3"}
@@ -1335,14 +1209,14 @@ class JoinTest {
             );
 
         // The whole message must match: it gives the row number, never the row contents.
-        String expectedErrorPattern = String.format(JoinMessages.MISSING_KEY.replace("%d", "\\d+"), "id", "(LEFT|RIGHT)");
+        var expectedErrorPattern = String.format(JoinMessages.MISSING_KEY.replace("%d", "\\d+"), "id", "(LEFT|RIGHT)");
 
         for (var testEntry : contentsBySide.entrySet()) {
-            RunContext runContext = getRunContext(testEntry.getValue()[0], testEntry.getValue()[1]);
+            var runContext = getRunContext(testEntry.getValue()[0], testEntry.getValue()[1]);
 
-            for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-                for (JoinType joinType : JoinType.values()) {
-                    Exception exception = assertThrows(Exception.class,
+            for (var joinImplementation : JoinImplementation.values()) {
+                for (var joinType : JoinType.values()) {
+                    var exception = assertThrows(Exception.class,
                         () -> getOutput(runContext, joinImplementation, joinType));
 
                     assertThat("Should show specific error for " + testEntry.getKey() + " missing key" + describe(joinImplementation, joinType),
@@ -1359,14 +1233,14 @@ class JoinTest {
     @Test
     void invalidTypeThrowError() {
 
-        String leftContent = """
+        var leftContent = """
             {id:{{OiBTIKUgTyAASb8=}},leftValue:"L1"}
             {id:2,leftValue:"L2-A"}
             {id:2,leftValue:"L2-B"}
             {id:3,leftValue:"L3"}
             {id:5,leftValue:"L5"}""";
 
-        String rightContent = """
+        var rightContent = """
             {id:2,rightValue:"R2-A"}
             {id:[80, 85, 90],rightValue:"R2-B"}
             {id:3,rightValue:"R3"}
@@ -1381,12 +1255,12 @@ class JoinTest {
             );
 
         for (var testEntry : contentsBySide.entrySet()) {
-            RunContext runContext = getRunContext(testEntry.getValue()[0], testEntry.getValue()[1]);
-            String expectedError = String.format(JoinMessages.UNPROCESSABLE_KEY_TYPE, "id", testEntry.getKey());
+            var runContext = getRunContext(testEntry.getValue()[0], testEntry.getValue()[1]);
+            var expectedError = String.format(JoinMessages.UNPROCESSABLE_KEY_TYPE, "id", testEntry.getKey());
 
-            for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-                for (JoinType joinType : JoinType.values()) {
-                    Exception exception = assertThrows(Exception.class,
+            for (var joinImplementation : JoinImplementation.values()) {
+                for (var joinType : JoinType.values()) {
+                    var exception = assertThrows(Exception.class,
                         () -> getOutput(runContext, joinImplementation, joinType));
 
                     assertThat("Should show specific error for invalid type on " + testEntry.getKey() + describe(joinImplementation, joinType),
@@ -1403,14 +1277,14 @@ class JoinTest {
     @Test
     void differentTypesFromSameSideBreaksSortedMergeOnly() {
 
-        String leftContent = """
+        var leftContent = """
             {id:1,leftValue:"L1"}
             {id:true,leftValue:"L2-A"}
             {id:true,leftValue:"L2-B"}
             {id:3,leftValue:"L3"}
             {id:5,leftValue:"L5"}""";
 
-        String rightContent = """
+        var rightContent = """
             {id:true,rightValue:"R2-A"}
             {id:true,rightValue:"R2-B"}
             {id:3,rightValue:"R3"}
@@ -1425,17 +1299,17 @@ class JoinTest {
             );
 
         // In both cases, the first key read is an INT of the left input.
-        String expectedError = String.format(JoinMessages.DIFFERENT_TYPES, "INT", "BOOL");
+        var expectedError = String.format(JoinMessages.DIFFERENT_TYPES, "INT", "BOOL");
 
         for (var testEntry : contentsBySide.entrySet()) {
-            RunContext runContext = getRunContext(testEntry.getValue()[0], testEntry.getValue()[1]);
+            var runContext = getRunContext(testEntry.getValue()[0], testEntry.getValue()[1]);
 
-            for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-                for (JoinType joinType : JoinType.values()) {
-                    String testCase = " on " + testEntry.getKey() + describe(joinImplementation, joinType);
+            for (var joinImplementation : JoinImplementation.values()) {
+                for (var joinType : JoinType.values()) {
+                    var testCase = " on " + testEntry.getKey() + describe(joinImplementation, joinType);
 
                     if (joinImplementation == JoinImplementation.SORTED_MERGE) {
-                        Exception exception = assertThrows(Exception.class,
+                        var exception = assertThrows(Exception.class,
                             () -> getOutput(runContext, joinImplementation, joinType));
 
                         assertThat("Should show specific error" + testCase,
@@ -1458,7 +1332,7 @@ class JoinTest {
     @Test
     void differentTypesBetweenSidesBreaksSortedMergeOnly() {
 
-        String rightContent = """
+        var rightContent = """
             {id:2.0,rightValue:"R2-A"}
             {id:2.0,rightValue:"R2-B"}
             {id:3.5,rightValue:"R3"}
@@ -1466,14 +1340,14 @@ class JoinTest {
             {id:5.1,rightValue:"R5-A"}
             {id:5.0,rightValue:"R5-B"}""";
 
-        String expectedError = String.format(JoinMessages.DIFFERENT_TYPES, "INT", "DECIMAL");
+        var expectedError = String.format(JoinMessages.DIFFERENT_TYPES, "INT", "DECIMAL");
 
-        RunContext runContext = getRunContext(defaultLeftContent, rightContent);
+        var runContext = getRunContext(defaultLeftContent, rightContent);
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            for (JoinType joinType : JoinType.values()) {
+        for (var joinImplementation : JoinImplementation.values()) {
+            for (var joinType : JoinType.values()) {
                 if (joinImplementation == JoinImplementation.SORTED_MERGE) {
-                    Exception exception = assertThrows(Exception.class,
+                    var exception = assertThrows(Exception.class,
                         () -> getOutput(runContext, joinImplementation, joinType));
 
                     assertThat("Should show specific error" + describe(joinImplementation, joinType),
@@ -1501,14 +1375,14 @@ class JoinTest {
                 "RIGHT", new String[] { defaultKey, "id.x" }
             );
 
-        RunContext runContext = getRunContext(defaultLeftContent, defaultRightContent);
+        var runContext = getRunContext(defaultLeftContent, defaultRightContent);
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            for (JoinType joinType : JoinType.values()) {
+        for (var joinImplementation : JoinImplementation.values()) {
+            for (var joinType : JoinType.values()) {
                 for (var testEntry : testKeysBySide.entrySet()) {
-                    String expectedError = String.format(JoinMessages.UNREACHABLE_KEY_DEPTH, "id.x", testEntry.getKey());
+                    var expectedError = String.format(JoinMessages.UNREACHABLE_KEY_DEPTH, "id.x", testEntry.getKey());
 
-                    Exception exception = assertThrows(Exception.class,
+                    var exception = assertThrows(Exception.class,
                         () -> getOutput(runContext, joinImplementation, joinType, testEntry.getValue()[0], testEntry.getValue()[1]));
 
                     assertThat("Should show specific error for " + testEntry.getKey() + " invalid key" + describe(joinImplementation, joinType),
@@ -1525,21 +1399,21 @@ class JoinTest {
     @Test
     void missingNestedKeyParentFollowsOnMissingKey() throws Exception {
 
-        String leftContent = """
+        var leftContent = """
             {customer:{id:1},leftValue:"L1"}
             {leftValue:"L2"}
             {customer:null,leftValue:"L3"}""";
 
-        String rightContent = """
+        var rightContent = """
             {customer:{id:1},rightValue:"R1"}""";
 
-        String nestedKey = "customer.id";
+        var nestedKey = "customer.id";
 
-        String expected = """
+        var expected = """
             {customer:{id:1},leftValue:"L1",rightValue:"R1"}""";
 
         // The first missing key is at the second row of the left input.
-        String expectedError = String.format(JoinMessages.MISSING_KEY, nestedKey, "LEFT", 2);
+        var expectedError = String.format(JoinMessages.MISSING_KEY, nestedKey, "LEFT", 2);
 
         Map<MissingKeyAction, Optional<State.Type>> expectedStates =
             Map.of(
@@ -1547,17 +1421,17 @@ class JoinTest {
                 MissingKeyAction.IGNORE, Optional.empty()
             );
 
-        RunContext runContext = getRunContext(leftContent, rightContent);
+        var runContext = getRunContext(leftContent, rightContent);
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            Exception exception = assertThrows(Exception.class,
+        for (var joinImplementation : JoinImplementation.values()) {
+            var exception = assertThrows(Exception.class,
                 () -> getOutput(runContext, joinImplementation, JoinType.INNER, nestedKey, nestedKey, MissingKeyAction.FAIL));
 
             assertThat("Missing parent should fail as a missing key with FAIL" + describe(joinImplementation, JoinType.INNER),
                 exception.getMessage(), equalTo(expectedError));
 
             for (var testEntry : expectedStates.entrySet()) {
-                Join.Output runOutput = getOutput(runContext, joinImplementation, JoinType.INNER, nestedKey, nestedKey, testEntry.getKey());
+                var runOutput = getOutput(runContext, joinImplementation, JoinType.INNER, nestedKey, nestedKey, testEntry.getKey());
 
                 assertThat("Final state with " + testEntry.getKey() + " on missing parent" + describe(joinImplementation, JoinType.INNER),
                     runOutput.finalState(), equalTo(testEntry.getValue()));
@@ -1574,14 +1448,14 @@ class JoinTest {
     @Test
     void objectKeyThrowError() {
 
-        String leftContent = """
+        var leftContent = """
             {object:{id:1},leftValue:"L1"}
             {object:{id:2},leftValue:"L2-A"}
             {object:{id:2},leftValue:"L2-B"}
             {object:{id:3},leftValue:"L3"}
             {object:{id:5},leftValue:"L5"}""";
 
-        String rightContent = """
+        var rightContent = """
             {object:{id:2},rightValue:"R2-A"}
             {object:{id:2},rightValue:"R2-B"}
             {object:{id:3},rightValue:"R3"}
@@ -1595,14 +1469,14 @@ class JoinTest {
                 "RIGHT", new String[] { "object.id", "object" }
             );
 
-        RunContext runContext = getRunContext(leftContent, rightContent);
+        var runContext = getRunContext(leftContent, rightContent);
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            for (JoinType joinType : JoinType.values()) {
+        for (var joinImplementation : JoinImplementation.values()) {
+            for (var joinType : JoinType.values()) {
                 for (var testEntry : testKeysBySide.entrySet()) {
-                    String expectedError = String.format(JoinMessages.KEY_VALUE_IS_OBJECT, "object", testEntry.getKey());
+                    var expectedError = String.format(JoinMessages.KEY_VALUE_IS_OBJECT, "object", testEntry.getKey());
 
-                    Exception exception = assertThrows(Exception.class,
+                    var exception = assertThrows(Exception.class,
                         () -> getOutput(runContext, joinImplementation, joinType, testEntry.getValue()[0], testEntry.getValue()[1]));
 
                     assertThat("Should show specific error for " + testEntry.getKey() + " invalid key" + describe(joinImplementation, joinType),
@@ -1625,11 +1499,11 @@ class JoinTest {
             );
 
         for (var testEntry : contentsBySide.entrySet()) {
-            RunContext runContext = getRunContext(testEntry.getValue()[0], testEntry.getValue()[1]);
-            String expectedError = String.format(IterableIonReader.NOT_A_STRUCT, testEntry.getKey(), testEntry.getValue()[2]);
+            var runContext = getRunContext(testEntry.getValue()[0], testEntry.getValue()[1]);
+            var expectedError = String.format(IterableIonReader.NOT_A_STRUCT, testEntry.getKey(), testEntry.getValue()[2]);
 
-            for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-                Exception exception = assertThrows(Exception.class,
+            for (var joinImplementation : JoinImplementation.values()) {
+                var exception = assertThrows(Exception.class,
                     () -> getOutput(runContext, joinImplementation, JoinType.INNER));
 
                 assertThat("Should show specific error for " + testEntry.getKey() + " non-struct row" + describe(joinImplementation, JoinType.INNER),
@@ -1644,12 +1518,6 @@ class JoinTest {
     ---------------------------------------------------------------------------------------
     */
 
-    /**
-     * Builder of a valid task joining in-memory records on the default key.
-     * @param left Left records.
-     * @param right Right records.
-     * @return Task builder with id, type, inputs and keys.
-     */
     private Join.JoinBuilder<?, ?> inMemoryTaskBuilder(List<Map<String, Object>> left, List<Map<String, Object>> right) {
         return Join.builder()
             .id(IdUtils.create())
@@ -1660,16 +1528,10 @@ class JoinTest {
             .rightKey(Property.ofValue(defaultKey));
     }
 
-    /**
-     * Read the output file of a task run as Ion values, whatever its format (text or binary).
-     * @param output Output of the task run.
-     * @return One line per value, in compact Ion text.
-     * @throws IOException If the file cannot be read from storage.
-     */
     private String readOutputValues(Join.Output output) throws IOException {
         try (InputStream stream = this.storageInterface.get(tenant, null, output.getUri())) {
-            Iterator<IonValue> values = IonValueUtils.system().iterate(stream);
-            StringBuilder lines = new StringBuilder();
+            var values = IonValueUtils.system().iterate(stream);
+            var lines = new StringBuilder();
             while (values.hasNext()) {
                 lines.append(values.next()).append('\n');
             }
@@ -1684,19 +1546,19 @@ class JoinTest {
     @Test
     void overwriteKeepsRightValue() throws Exception {
 
-        String leftContent = """
+        var leftContent = """
             {id:1,value:"L1",leftOnly:"A"}""";
 
-        String rightContent = """
+        var rightContent = """
             {id:1,value:"R1",rightOnly:"B"}""";
 
-        String expected = """
+        var expected = """
             {id:1,value:"R1",leftOnly:"A",rightOnly:"B"}""";
 
-        RunContext runContext = getRunContext(leftContent, rightContent);
+        var runContext = getRunContext(leftContent, rightContent);
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            Join.Output runOutput = getOutput(runContext, joinImplementation, JoinType.INNER);
+        for (var joinImplementation : JoinImplementation.values()) {
+            var runOutput = getOutput(runContext, joinImplementation, JoinType.INNER);
 
             assertThat("Right value should overwrite left value" + describe(joinImplementation, JoinType.INNER),
                 sortIonLines(readOutput(runOutput)), equalTo(expected));
@@ -1709,24 +1571,24 @@ class JoinTest {
     @Test
     void inMemoryRecordsReturnRecords() throws Exception {
 
-        List<Map<String, Object>> left = List.of(
+        var left = List.<Map<String, Object>>of(
             Map.of("id", 1, "leftValue", "L1"),
             Map.of("id", 2, "leftValue", "L2")
         );
-        List<Map<String, Object>> right = List.of(
+        var right = List.<Map<String, Object>>of(
             Map.of("id", 2, "rightValue", "R2"),
             Map.of("id", 3, "rightValue", "R3")
         );
 
-        RunContext runContext = this.runContextFactory.of(Map.of());
+        var runContext = this.runContextFactory.of(Map.of());
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            Join task = inMemoryTaskBuilder(left, right)
+        for (var joinImplementation : JoinImplementation.values()) {
+            var task = inMemoryTaskBuilder(left, right)
                 .joinImplementation(Property.ofValue(joinImplementation))
                 .build();
 
-            Join.Output runOutput = task.run(runContext);
-            String testCase = describe(joinImplementation, JoinType.INNER);
+            var runOutput = task.run(runContext);
+            var testCase = describe(joinImplementation, JoinType.INNER);
 
             assertThat("No file should be stored" + testCase, runOutput.getUri(), equalTo(null));
             assertThat("Records should be joined" + testCase, runOutput.getRecords(),
@@ -1737,15 +1599,8 @@ class JoinTest {
         }
     }
 
-    /**
-     * Build an in-memory record whose fields keep their order (key first), like the rows of a stored input.
-     * @param id Key value.
-     * @param field Name of the other field.
-     * @param value Value of the other field.
-     * @return Ordered record.
-     */
     private Map<String, Object> recordOf(int id, String field, String value) {
-        Map<String, Object> record = new LinkedHashMap<>();
+        var record = new LinkedHashMap<String, Object>();
         record.put(defaultKey, id);
         record.put(field, value);
         return record;
@@ -1759,14 +1614,14 @@ class JoinTest {
     void inMemoryAndStoredInputsAreJoined() throws Exception {
 
         // Same rows as defaultLeftContent and defaultRightContent.
-        List<Map<String, Object>> leftRecords = List.of(
+        var leftRecords = List.of(
             recordOf(1, "leftValue", "L1"),
             recordOf(2, "leftValue", "L2-A"),
             recordOf(2, "leftValue", "L2-B"),
             recordOf(3, "leftValue", "L3"),
             recordOf(5, "leftValue", "L5")
         );
-        List<Map<String, Object>> rightRecords = List.of(
+        var rightRecords = List.of(
             recordOf(2, "rightValue", "R2-A"),
             recordOf(2, "rightValue", "R2-B"),
             recordOf(3, "rightValue", "R3"),
@@ -1775,12 +1630,12 @@ class JoinTest {
             recordOf(5, "rightValue", "R5-B")
         );
 
-        RunContext runContext = getRunContext(defaultLeftContent, defaultRightContent);
+        var runContext = getRunContext(defaultLeftContent, defaultRightContent);
 
-        for (JoinSide inMemorySide : JoinSide.values()) {
-            for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-                for (JoinType joinType : JoinType.values()) {
-                    Join.JoinBuilder<?, ?> builder = taskBuilder(defaultKey, defaultKey)
+        for (var inMemorySide : JoinSide.values()) {
+            for (var joinImplementation : JoinImplementation.values()) {
+                for (var joinType : JoinType.values()) {
+                    var builder = taskBuilder(defaultKey, defaultKey)
                         .joinImplementation(Property.ofValue(joinImplementation))
                         .joinType(Property.ofValue(joinType));
                     if (inMemorySide == JoinSide.LEFT) {
@@ -1789,8 +1644,8 @@ class JoinTest {
                         builder.right(Property.ofValue(rightRecords));
                     }
 
-                    Join.Output runOutput = builder.build().run(runContext);
-                    String testCase = " with " + inMemorySide + " records" + describe(joinImplementation, joinType);
+                    var runOutput = builder.build().run(runContext);
+                    var testCase = " with " + inMemorySide + " records" + describe(joinImplementation, joinType);
 
                     assertThat("Result should be the same as with stored inputs" + testCase,
                         sortIonLines(readOutput(runOutput)), equalTo(sortIonLines(defaultExpectedResults.get(joinType))));
@@ -1809,18 +1664,18 @@ class JoinTest {
     @Test
     void outputTypeIsForced() throws Exception {
 
-        String expected = sortIonLines(defaultExpectedResults.get(JoinType.INNER));
+        var expected = sortIonLines(defaultExpectedResults.get(JoinType.INNER));
         long expectedCount = expected.split("\n").length;
 
-        RunContext storedRunContext = getRunContext(defaultLeftContent, defaultRightContent);
+        var storedRunContext = getRunContext(defaultLeftContent, defaultRightContent);
 
-        List<Map<String, Object>> left = List.of(Map.of("id", 1, "leftValue", "L1"));
-        List<Map<String, Object>> right = List.of(Map.of("id", 1, "rightValue", "R1"));
+        var left = List.<Map<String, Object>>of(Map.of("id", 1, "leftValue", "L1"));
+        var right = List.<Map<String, Object>>of(Map.of("id", 1, "rightValue", "R1"));
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            String testCase = describe(joinImplementation, JoinType.INNER);
+        for (var joinImplementation : JoinImplementation.values()) {
+            var testCase = describe(joinImplementation, JoinType.INNER);
 
-            Join.Output recordsOutput = taskBuilder(defaultKey, defaultKey)
+            var recordsOutput = taskBuilder(defaultKey, defaultKey)
                 .joinImplementation(Property.ofValue(joinImplementation))
                 .outputType(Property.ofValue(Join.OutputMode.RECORDS))
                 .build()
@@ -1830,7 +1685,7 @@ class JoinTest {
             assertThat("Records should be returned with RECORDS" + testCase,
                 (long) recordsOutput.getRecords().size(), equalTo(expectedCount));
 
-            Join.Output storeOutput = inMemoryTaskBuilder(left, right)
+            var storeOutput = inMemoryTaskBuilder(left, right)
                 .joinImplementation(Property.ofValue(joinImplementation))
                 .outputType(Property.ofValue(Join.OutputMode.STORE))
                 .build()
@@ -1850,12 +1705,12 @@ class JoinTest {
     @Test
     void binaryOutputIsReadable() throws Exception {
 
-        String expected = sortIonLines(defaultExpectedResults.get(JoinType.INNER));
+        var expected = sortIonLines(defaultExpectedResults.get(JoinType.INNER));
 
-        RunContext runContext = getRunContext(defaultLeftContent, defaultRightContent);
+        var runContext = getRunContext(defaultLeftContent, defaultRightContent);
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            Join.Output runOutput = taskBuilder(defaultKey, defaultKey)
+        for (var joinImplementation : JoinImplementation.values()) {
+            var runOutput = taskBuilder(defaultKey, defaultKey)
                 .joinImplementation(Property.ofValue(joinImplementation))
                 .outputFormat(Property.ofValue(OutputFormat.BINARY))
                 .build()
@@ -1873,14 +1728,14 @@ class JoinTest {
     @Test
     void emptyLeftDoesNotDuplicateRightRows() throws Exception {
 
-        String expected = sortIonLines(defaultRightContent);
+        var expected = sortIonLines(defaultRightContent);
         JoinType[] joinTypes = { JoinType.FULL_OUTER, JoinType.RIGHT_OUTER, JoinType.RIGHT_ANTI };
 
-        RunContext runContext = getRunContext("", defaultRightContent);
+        var runContext = getRunContext("", defaultRightContent);
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            for (JoinType joinType : joinTypes) {
-                Join.Output runOutput = getOutput(runContext, joinImplementation, joinType);
+        for (var joinImplementation : JoinImplementation.values()) {
+            for (var joinType : joinTypes) {
+                var runOutput = getOutput(runContext, joinImplementation, joinType);
 
                 assertThat("Right rows should be written once" + describe(joinImplementation, joinType),
                     sortIonLines(readOutput(runOutput)), equalTo(expected));
@@ -1895,22 +1750,22 @@ class JoinTest {
     @Test
     void bigIntegerKeysAreNotTruncated() throws Exception {
 
-        String leftContent = """
+        var leftContent = """
             {id:4294967297,leftValue:"L-big"}
             {id:1,leftValue:"L1"}""";
 
-        String rightContent = """
+        var rightContent = """
             {id:1,rightValue:"R1"}
             {id:4294967297,rightValue:"R-big"}""";
 
-        String expected = sortIonLines("""
+        var expected = sortIonLines("""
             {id:1,leftValue:"L1",rightValue:"R1"}
             {id:4294967297,leftValue:"L-big",rightValue:"R-big"}""");
 
-        RunContext runContext = getRunContext(leftContent, rightContent);
+        var runContext = getRunContext(leftContent, rightContent);
 
-        for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-            Join.Output runOutput = getOutput(runContext, joinImplementation, JoinType.INNER);
+        for (var joinImplementation : JoinImplementation.values()) {
+            var runOutput = getOutput(runContext, joinImplementation, JoinType.INNER);
 
             assertThat("Big integer keys should only match equal keys" + describe(joinImplementation, JoinType.INNER),
                 sortIonLines(readOutput(runOutput)), equalTo(expected));
@@ -1953,15 +1808,106 @@ class JoinTest {
             );
 
         for (var testEntry : contentsByKeyType.entrySet()) {
-            RunContext runContext = getRunContext(testEntry.getValue()[0], testEntry.getValue()[1]);
-            String expected = sortIonLines(testEntry.getValue()[2]);
+            var runContext = getRunContext(testEntry.getValue()[0], testEntry.getValue()[1]);
+            var expected = sortIonLines(testEntry.getValue()[2]);
 
-            for (JoinImplementation joinImplementation : JoinImplementation.values()) {
-                Join.Output runOutput = getOutput(runContext, joinImplementation, JoinType.INNER);
+            for (var joinImplementation : JoinImplementation.values()) {
+                var runOutput = getOutput(runContext, joinImplementation, JoinType.INNER);
 
                 assertThat("Equal " + testEntry.getKey() + " keys should match" + describe(joinImplementation, JoinType.INNER),
                     sortIonLines(readOutput(runOutput)), equalTo(expected));
             }
         }
+    }
+
+    @Test
+    void passesWhenInputsAreWithinMaxRowsInMemory() throws Exception {
+        // 6 rows is the size of the biggest default input, held in memory by SORTED_MERGE and NESTED_LOOP.
+        for (var joinImplementation : JoinImplementation.values()) {
+            var runContext = getRunContext(defaultLeftContent, defaultRightContent);
+
+            var runOutput = taskBuilder(defaultKey, defaultKey)
+                .joinImplementation(Property.ofValue(joinImplementation))
+                .maxRowsInMemory(Property.ofValue(6))
+                .build()
+                .run(runContext);
+
+            assertThat("Result should be the same as without limit" + describe(joinImplementation, JoinType.INNER),
+                sortIonLines(readOutput(runOutput)), equalTo(sortIonLines(defaultExpectedResults.get(JoinType.INNER))));
+        }
+    }
+
+    @Test
+    void failsWhenAnInputHeldInMemoryExceedsMaxRowsInMemory() {
+        // Default inputs have 5 (left) and 6 (right) rows. HASH holds the smaller stored input, NESTED_LOOP the right one,
+        // SORTED_MERGE both of them (the left one is checked first).
+        var expectedSides = Map.of(
+            JoinImplementation.HASH, Map.entry(4, JoinSide.LEFT),
+            JoinImplementation.NESTED_LOOP, Map.entry(5, JoinSide.RIGHT),
+            JoinImplementation.SORTED_MERGE, Map.entry(4, JoinSide.LEFT)
+        );
+
+        for (var testEntry : expectedSides.entrySet()) {
+            var joinImplementation = testEntry.getKey();
+            var limit = testEntry.getValue().getKey();
+            var runContext = getRunContext(defaultLeftContent, defaultRightContent);
+            var task = taskBuilder(defaultKey, defaultKey)
+                .joinImplementation(Property.ofValue(joinImplementation))
+                .maxRowsInMemory(Property.ofValue(limit))
+                .build();
+
+            var exception = assertThrows(Exception.class, () -> task.run(runContext));
+
+            assertThat("Should fail on the input held in memory" + describe(joinImplementation, JoinType.INNER),
+                exception.getMessage(),
+                equalTo(String.format(JoinMessages.TOO_MANY_ROWS_IN_MEMORY, testEntry.getValue().getValue(), limit)));
+        }
+    }
+
+    @Test
+    void failsWhenSortedMergeRightInputExceedsMaxRowsInMemory() {
+        var runContext = getRunContext(defaultLeftContent, defaultRightContent);
+        var task = taskBuilder(defaultKey, defaultKey)
+            .joinImplementation(Property.ofValue(JoinImplementation.SORTED_MERGE))
+            .maxRowsInMemory(Property.ofValue(5))
+            .build();
+
+        var exception = assertThrows(Exception.class, () -> task.run(runContext));
+
+        assertThat(exception.getMessage(), equalTo(String.format(JoinMessages.TOO_MANY_ROWS_IN_MEMORY, JoinSide.RIGHT, 5)));
+    }
+
+    @Test
+    void appliesMaxRowsInMemoryToInputGivenAsRecords() {
+        var left = List.of(recordOf(1, "leftValue", "L1"), recordOf(2, "leftValue", "L2"), recordOf(3, "leftValue", "L3"));
+        var right = List.of(recordOf(1, "rightValue", "R1"));
+        var runContext = this.runContextFactory.of(Map.of());
+        var task = inMemoryTaskBuilder(left, right)
+            .joinImplementation(Property.ofValue(JoinImplementation.HASH))
+            .maxRowsInMemory(Property.ofValue(2))
+            .build();
+
+        // Both inputs are records: HASH holds the smaller one (right, 1 row), so the 3 rows of the left one are only streamed.
+        assertDoesNotThrow(() -> task.run(runContext));
+
+        var sortedMerge = inMemoryTaskBuilder(left, right)
+            .joinImplementation(Property.ofValue(JoinImplementation.SORTED_MERGE))
+            .maxRowsInMemory(Property.ofValue(2))
+            .build();
+        var exception = assertThrows(Exception.class, () -> sortedMerge.run(runContext));
+
+        assertThat(exception.getMessage(), equalTo(String.format(JoinMessages.TOO_MANY_ROWS_IN_MEMORY, JoinSide.LEFT, 2)));
+    }
+
+    @Test
+    void rejectsNonPositiveMaxRowsInMemory() {
+        var runContext = getRunContext(defaultLeftContent, defaultRightContent);
+        var task = taskBuilder(defaultKey, defaultKey)
+            .maxRowsInMemory(Property.ofValue(0))
+            .build();
+
+        var exception = assertThrows(Exception.class, () -> task.run(runContext));
+
+        assertThat(exception.getMessage(), equalTo(String.format(JoinMessages.NOT_POSITIVE_PROPERTY, "maxRowsInMemory")));
     }
 }

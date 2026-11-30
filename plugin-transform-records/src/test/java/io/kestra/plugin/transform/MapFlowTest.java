@@ -151,11 +151,11 @@ class MapFlowTest {
     void executesJoinStoreFlow(Execution execution) {
         assertThat(execution.getState().getCurrent(), is(State.Type.SUCCESS));
 
-        TaskRun taskRun = execution.findTaskRunsByTaskId("join").getFirst();
-        Map<String, Object> outputs = (Map<String, Object>) taskRun.getOutputs();
+        var taskRun = execution.findTaskRunsByTaskId("join").getFirst();
+        var outputs = (Map<String, Object>) taskRun.getOutputs();
 
         assertThat(outputs.containsKey("records"), is(false));
-        Object uri = outputs.get("uri");
+        var uri = outputs.get("uri");
         assertThat(uri != null, is(true));
         assertThat(uri.toString().startsWith("kestra://"), is(true));
         // Alice matches two orders, Bob none (kept by the left outer join), order 103 has no customer.
